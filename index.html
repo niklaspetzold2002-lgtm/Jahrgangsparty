@@ -263,7 +263,9 @@ function jahrVon(s){const j=jahre[schluessel(s)];return j?.hand||Math.min(s.y,j?
 const alsKarte=s=>({t:s.t,a:s.a,y:jahrVon(s)});
 
 /* ---------- Wiedergabe ---------- */
-let player=null,browserId=null,sdk=null,startZeit=0,versatz=0,bereit=null;
+let player=null,browserId=null,sdk=null,startZeit=0,versatz=0,bereit=null,geladen=null,startet=false;
+const MOBIL=/iPhone|iPad|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent));
+let blockiert=false;
 const KEINBROWSER="Dieser Browser kann Spotify nicht direkt abspielen. Wähle unter „Musik läuft auf“ ein anderes Gerät.";
 const frist=(p,ms,t)=>Promise.race([p,warte(ms).then(()=>{throw new Error(t)})]);
 let sdkDa=null;
@@ -276,10 +278,15 @@ function aufBereit(){return new Promise((ok,nein)=>{bereit={ok,nein}})}
 async function neuerPlayer(){
   await ladeSdk();
   try{player?.disconnect()}catch{}
-  browserId=null;const p=player=new Spotify.Player({name:"Jahrgangsparty",volume:.8,getOAuthToken:cb=>token().then(cb).catch(e=>melde(e.message))});
+  browserId=null;geladen=null;const p=player=new Spotify.Player({name:"Jahrgangsparty",volume:.8,getOAuthToken:cb=>token().then(cb).catch(e=>melde(e.message))});
   p.addListener("ready",e=>{if(p===player){browserId=e.device_id;bereit?.ok()}});
   p.addListener("not_ready",()=>{if(p===player)browserId=null});
-  p.addListener("autoplay_failed",()=>{spielt=false;melde("Der Browser hat den Start blockiert. Tippe auf „Abspielen“.");zeige()});
+  p.addListener("autoplay_failed",()=>{blockiert=true});
+  p.addListener("playback_error",e=>melde("Spotify meldet: "+(e?.message||"Wiedergabefehler")));
+  p.addListener("player_state_changed",st=>{
+    if(!st||startet||busy||p!==player||cfg.geraet!=="browser"||K?.scan||!(K||S))return;
+    if(spielt===st.paused){spielt=!st.paused;versatz=st.position;startZeit=Date.now();zeige()}
+  });
   for(const f of["initialization_error","authentication_error","account_error"])p.addListener(f,()=>{if(p===player)bereit?.nein(new Error(KEINBROWSER))});
   const w=aufBereit();p.activateElement?.();p.connect();
   await frist(w,12000,"Der Browser-Player antwortet nicht. Lade die Seite neu oder wähle ein anderes Gerät.");
@@ -287,7 +294,7 @@ async function neuerPlayer(){
 /* Denselben Player neu anmelden: behält die Tonfreigabe durch den ersten Tipp */
 async function neuVerbinden(){
   if(!player)return neuerPlayer();
-  browserId=null;const w=aufBereit();player.disconnect();await warte(300);player.connect();
+  browserId=null;geladen=null;const w=aufBereit();player.disconnect();await warte(300);player.connect();
   await frist(w,8000,"keine Antwort");
 }
 function browserPlayer(){
@@ -314,11 +321,31 @@ async function starteSong(pos){
     }
   }
 }
-async function spiele(pos=0){
+/* Prüft, ob der Browser wirklich spielt, statt sich auf Spotifys „OK“ zu verlassen */
+async function laeuftWirklich(){
+  let vor=null;
+  for(let i=0;i<10;i++){
+    await warte(400);
+    const st=await player.getCurrentState().catch(()=>null);
+    if(st&&!st.paused&&vor!=null&&st.position>vor)return true;
+    if(st?.paused&&(i===2||i===5))await player.resume().catch(()=>{});
+    vor=st&&!st.paused?st.position:null;
+  }
+  return false;
+}
+const STUMM="Der Browser gibt keinen Ton frei. Tippe noch einmal auf „Abspielen“. Bleibt es still, wähle unter „Musik läuft auf“ den Laptop.";
+async function spiele(pos=0,weiter=false){
   if(demo){spielt=true;return}
+  const browser=cfg.geraet==="browser",uri=(K||S.song).uri;
+  startet=true;blockiert=false;
   try{
-    const browser=cfg.geraet==="browser";let id;
-    if(browser)player?.activateElement?.();
+    let id;
+    if(browser&&geladen===uri&&browserId){
+      // Song ist schon geladen: direkt im Tipp fortsetzen
+      const a=player.resume();if(!weiter)await player.seek(Math.floor(pos));await a;
+      if(await laeuftWirklich()){spielt=true;startZeit=Date.now();versatz=pos;return}
+      geladen=null;
+    }
     try{id=await starteSong(pos)}
     catch(e){
       if(e.status!==404)throw e;
@@ -326,13 +353,15 @@ async function spiele(pos=0){
       try{await neuVerbinden();id=await starteSong(pos)}
       catch{await neuerPlayer();id=await starteSong(pos)}
     }
+    if(browser){geladen=uri;if(!await laeuftWirklich()){spielt=false;versatz=pos;melde(STUMM);return}}
     spielt=true;startZeit=Date.now();versatz=pos;
     api("/me/player/repeat?state=track&device_id="+encodeURIComponent(id),{method:"PUT"}).catch(()=>{});
   }catch(e){spielt=false;versatz=pos;melde("Wiedergabe: "+(e.status===404?"Spotify findet den Player nicht. Tippe auf „Abspielen“ oder lade die Seite neu.":e.message))}
+  finally{startet=false}
 }
 async function pause(){
   if(!spielt)return;versatz+=Date.now()-startZeit;spielt=false;
-  if(!demo)try{await api("/me/player/pause",{method:"PUT"})}catch{}
+  if(!demo)try{if(cfg.geraet==="browser"&&player)await player.pause();else await api("/me/player/pause",{method:"PUT"})}catch{}
 }
 async function geraeteLaden(){try{geraete=(await api("/me/player/devices")).devices||[]}catch(e){melde(e.message)}}
 
@@ -381,7 +410,7 @@ const A={
   async start(){demo=false;await starte()},
   async demo(){demo=true;await starte()},
   luecke(d){const g=+d.i;if(S.ph==="raten")S.g=g;else if(S.wer!=null){S.w.push({p:S.wer,g});S.wer=null}sichern()},
-  async pp(){spielt?await pause():await spiele(versatz)},
+  async pp(){spielt?await pause():await spiele(versatz,true)},
   async vorn(){await spiele(0)},
   async vor(){await spiele((spielt?versatz+Date.now()-startZeit:versatz)+30000)},
   async skip(){S.sp[S.dran].c--;await naechsterSong()},
@@ -438,7 +467,7 @@ document.addEventListener("click",async ev=>{
   if(b.dataset.a==="plus"&&!((document.querySelector("dialog[open] #links")||$("#links")).value.trim()))return melde("Bitte erst einen Playlist-Link einfügen.");
   busy=true;document.body.setAttribute("aria-busy","true");
   // Browser verlangen, dass Ton direkt durch einen Tipp freigegeben wird
-  if(!demo&&cfg.geraet==="browser")player?.activateElement?.();
+  if(!demo&&!spielt&&cfg.geraet==="browser")player?.activateElement?.();
   try{await A[b.dataset.a](b.dataset)}catch(e){console.error(e);ladeText="";melde(e.message||"Da ging etwas schief.")}
   busy=false;document.body.removeAttribute("aria-busy");zeige();
 });
@@ -483,7 +512,7 @@ async function kamera(){
       const f=Math.min(1,800/v.videoWidth);c.width=v.videoWidth*f;c.height=v.videoHeight*f;x.drawImage(v,0,0,c.width,c.height);
       const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
       const id=q?.data.match(/(?:#k=|open\.spotify\.com\/(?:intl-\w+\/)?track\/|^spotify:track:)([A-Za-z0-9]+)/)?.[1];
-      if(id){kameraAus();v.srcObject=null;K={uri:"spotify:track:"+id};busy=true;zeige();navigator.vibrate?.(60);await warte(300);await spiele(0);busy=false;return zeige()}
+      if(id){kameraAus();v.srcObject=null;K={uri:"spotify:track:"+id};busy=true;zeige();navigator.vibrate?.(60);versatz=0;if(!(MOBIL&&cfg.geraet==="browser")){await warte(300);await spiele(0)}busy=false;return zeige()}
       if(q?.data&&Date.now()-hinweis>8000){hinweis=Date.now();melde("Das ist keine Karte aus diesem Spiel.")}
     }
     await warte(120);
@@ -495,7 +524,7 @@ function vKarten(){
   :K.uri?`<section class="jetzt"><div class="platte ${spielt?"an":""}"></div><div><h2 style="margin:0">Welcher Jahrgang?</h2><div class="reihe" style="margin-top:8px">${knopf("pp",spielt?"Pause":"Abspielen","klein")}${knopf("vorn","Von vorn","klein")}${knopf("vor","+30 s","klein")}</div></div></section><p style="margin-top:14px">Karte verdeckt in den Zeitstrahl legen, zweifeln, dann umdrehen.</p>`
   :`<section><h2>So geht es</h2><p>Karte ziehen, ohne die Rückseite anzusehen, und den QR-Code scannen. Als Korken könnt ihr echte Korken oder Münzen nehmen.</p></section>`}
   ${K.scan?"":vGeraet()}
-  <div class="fuss"><div>${K.scan?knopf("stopp","Abbrechen","leer"):knopf("scan",K.uri?"Nächste Karte scannen":"Karte scannen","haupt")}</div></div>`}
+  <div class="fuss"><div>${K.scan?knopf("stopp","Abbrechen","leer"):(K.uri&&!spielt?knopf("scan","Nächste Karte","leer")+knopf("pp","Song abspielen","haupt"):knopf("scan",K.uri?"Nächste Karte scannen":"Karte scannen","haupt"))}</div></div>`}
 function vDruck(){
   const n=alleSongs().length,app=cfg.qr==="app",ok=!app||location.protocol==="https:";
   const abw=s=>{const d=jahre[schluessel(s)]?.db;return d?Math.abs(d-s.y):-1};
@@ -594,7 +623,7 @@ function zeige(){
 (async()=>{await rueckkehr();if(S){spielt=false;if(!S.song)S=null;else S.stapel.forEach(s=>sucheJahr(s))}
   const k=location.hash.match(/^#k=([A-Za-z0-9]+)$/)?.[1];
   if(k){history.replaceState(null,"",location.pathname);if(tok){demo=false;K={uri:"spotify:track:"+k};if(cfg.geraet==="browser")browserPlayer().catch(e=>melde(e.message))}else melde("Bitte auf diesem Gerät zuerst mit Spotify verbinden.")}
-  zeige()})();
+  zeige();if(tok&&cfg.geraet==="browser")browserPlayer().catch(()=>{})})();
 </script>
 </body>
 </html>
