@@ -263,39 +263,72 @@ function jahrVon(s){const j=jahre[schluessel(s)];return j?.hand||Math.min(s.y,j?
 const alsKarte=s=>({t:s.t,a:s.a,y:jahrVon(s)});
 
 /* ---------- Wiedergabe ---------- */
-let player=null,browserId=null,sdk=null,startZeit=0,versatz=0;
+let player=null,browserId=null,sdk=null,startZeit=0,versatz=0,bereit=null;
+const KEINBROWSER="Dieser Browser kann Spotify nicht direkt abspielen. Wähle unter „Musik läuft auf“ ein anderes Gerät.";
+const frist=(p,ms,t)=>Promise.race([p,warte(ms).then(()=>{throw new Error(t)})]);
+let sdkDa=null;
+function ladeSdk(){
+  if(window.Spotify?.Player)return Promise.resolve();
+  sdkDa??=new Promise((ok,nein)=>{window.onSpotifyWebPlaybackSDKReady=ok;const s=document.createElement("script");s.src="https://sdk.scdn.co/spotify-player.js";s.onerror=()=>{sdkDa=null;nein(new Error("Spotify-Player konnte nicht geladen werden."))};document.head.append(s)});
+  return sdkDa;
+}
+function aufBereit(){return new Promise((ok,nein)=>{bereit={ok,nein}})}
+async function neuerPlayer(){
+  await ladeSdk();
+  try{player?.disconnect()}catch{}
+  browserId=null;const p=player=new Spotify.Player({name:"Jahrgangsparty",volume:.8,getOAuthToken:cb=>token().then(cb).catch(e=>melde(e.message))});
+  p.addListener("ready",e=>{if(p===player){browserId=e.device_id;bereit?.ok()}});
+  p.addListener("not_ready",()=>{if(p===player)browserId=null});
+  p.addListener("autoplay_failed",()=>{spielt=false;melde("Der Browser hat den Start blockiert. Tippe auf „Abspielen“.");zeige()});
+  for(const f of["initialization_error","authentication_error","account_error"])p.addListener(f,()=>{if(p===player)bereit?.nein(new Error(KEINBROWSER))});
+  const w=aufBereit();p.activateElement?.();p.connect();
+  await frist(w,12000,"Der Browser-Player antwortet nicht. Lade die Seite neu oder wähle ein anderes Gerät.");
+}
+/* Denselben Player neu anmelden: behält die Tonfreigabe durch den ersten Tipp */
+async function neuVerbinden(){
+  if(!player)return neuerPlayer();
+  browserId=null;const w=aufBereit();player.disconnect();await warte(300);player.connect();
+  await frist(w,8000,"keine Antwort");
+}
 function browserPlayer(){
-  sdk??=new Promise((ok,nein)=>{
-    window.onSpotifyWebPlaybackSDKReady=()=>{
-      player=new Spotify.Player({name:"Jahrgangsparty",volume:.8,getOAuthToken:cb=>token().then(cb).catch(e=>melde(e.message))});
-      player.addListener("ready",e=>{browserId=e.device_id;ok()});
-      player.addListener("not_ready",()=>{browserId=null});
-      for(const f of["initialization_error","authentication_error","account_error"])player.addListener(f,()=>nein(new Error("Dieser Browser kann Spotify nicht direkt abspielen. Wähle im Menü ein anderes Gerät.")));
-      player.activateElement?.();player.connect();
-    };
-    const s=document.createElement("script");s.src="https://sdk.scdn.co/spotify-player.js";s.onerror=()=>nein(new Error("Spotify-Player konnte nicht geladen werden."));document.head.append(s);
-    setTimeout(()=>nein(new Error("Der Browser-Player antwortet nicht. Wähle im Menü ein anderes Gerät.")),15000);
-  });
-  sdk.catch(()=>{sdk=null});
+  if(browserId)return Promise.resolve();
+  sdk??=(player?neuVerbinden().catch(neuerPlayer):neuerPlayer()).finally(()=>{sdk=null});
   return sdk;
 }
 async function geraetId(){
-  if(cfg.geraet==="browser"){if(!browserId){sdk=player?null:sdk;if(player){player.disconnect();player=null;delete window.Spotify}await browserPlayer()}return browserId}
+  if(cfg.geraet==="browser"){await browserPlayer();return browserId}
   const d=(await api("/me/player/devices")).devices||[];
   const g=d.find(x=>x.id===cfg.geraet)||d.find(x=>x.name===cfg.geraetName);
   if(!g)throw new Error(`„${cfg.geraetName}“ ist nicht erreichbar. Öffne dort Spotify und spiele kurz etwas ab.`);
   return g.id;
 }
+async function starteSong(pos){
+  const id=await geraetId();
+  const los=()=>api("/me/player/play?device_id="+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({uris:[(K||S.song).uri],position_ms:pos})});
+  for(let v=0;;v++){
+    try{await los();return id}catch(e){
+      if(e.status!==404||v===2)throw e;
+      await warte(700);
+      await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:false})}).catch(()=>{});
+      await warte(300);
+    }
+  }
+}
 async function spiele(pos=0){
   if(demo){spielt=true;return}
   try{
-    if(cfg.geraet==="browser")player?.activateElement?.();
-    const id=await geraetId();
-    const los=()=>api("/me/player/play?device_id="+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({uris:[(K||S.song).uri],position_ms:pos})});
-    try{await los()}catch(e){if(e.status!==404)throw e;await warte(1500);await los()}
+    const browser=cfg.geraet==="browser";let id;
+    if(browser)player?.activateElement?.();
+    try{id=await starteSong(pos)}
+    catch(e){
+      if(e.status!==404)throw e;
+      if(!browser)throw new Error(`„${cfg.geraetName}“ antwortet nicht. Öffne dort Spotify, spiele kurz etwas ab und tippe dann hier auf „Abspielen“.`);
+      try{await neuVerbinden();id=await starteSong(pos)}
+      catch{await neuerPlayer();id=await starteSong(pos)}
+    }
     spielt=true;startZeit=Date.now();versatz=pos;
     api("/me/player/repeat?state=track&device_id="+encodeURIComponent(id),{method:"PUT"}).catch(()=>{});
-  }catch(e){spielt=false;melde("Wiedergabe: "+e.message)}
+  }catch(e){spielt=false;versatz=pos;melde("Wiedergabe: "+(e.status===404?"Spotify findet den Player nicht. Tippe auf „Abspielen“ oder lade die Seite neu.":e.message))}
 }
 async function pause(){
   if(!spielt)return;versatz+=Date.now()-startZeit;spielt=false;
@@ -450,7 +483,7 @@ async function kamera(){
       const f=Math.min(1,800/v.videoWidth);c.width=v.videoWidth*f;c.height=v.videoHeight*f;x.drawImage(v,0,0,c.width,c.height);
       const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
       const id=q?.data.match(/(?:#k=|open\.spotify\.com\/(?:intl-\w+\/)?track\/|^spotify:track:)([A-Za-z0-9]+)/)?.[1];
-      if(id){kameraAus();K={uri:"spotify:track:"+id};zeige();navigator.vibrate?.(60);await spiele(0);return zeige()}
+      if(id){kameraAus();v.srcObject=null;K={uri:"spotify:track:"+id};busy=true;zeige();navigator.vibrate?.(60);await warte(300);await spiele(0);busy=false;return zeige()}
       if(q?.data&&Date.now()-hinweis>8000){hinweis=Date.now();melde("Das ist keine Karte aus diesem Spiel.")}
     }
     await warte(120);
