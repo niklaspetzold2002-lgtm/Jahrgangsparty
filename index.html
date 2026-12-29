@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10261d">
+<title>Jahrgangsparty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Chonburi&display=swap" rel="stylesheet">
+<style>
+:root{--glas:#10261d;--glas2:#1a3a2d;--glas3:#28513f;--papier:#f2e8cf;--tinte:#20291f;--gold:#d9b25a;--rot:#a4323a;--hell:#e9efe6;--matt:#a9beb1}
+*{box-sizing:border-box;margin:0}
+body{background:var(--glas);color:var(--hell);font:500 17px/1.45 Barlow,system-ui,sans-serif;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+main{max-width:1180px;margin:auto;padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
+h1,h2,.jahr{font-family:Chonburi,Georgia,serif;font-weight:400;line-height:1.1}
+h1{font-size:clamp(2rem,8vw,3.4rem);color:var(--gold)}
+h2{font-size:1.35rem;margin-bottom:10px}
+p{max-width:62ch}
+.matt{color:var(--matt);font-size:.95rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:12px 18px;min-height:48px;background:var(--glas3);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+button.haupt{background:var(--gold);color:var(--tinte)}
+button.klein{min-height:44px;padding:8px 14px;font-size:.95rem}
+button.leer{background:none;box-shadow:inset 0 0 0 1px var(--glas3)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--glas);border:1px solid var(--glas3);border-radius:8px;padding:11px 12px;min-height:48px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-weight:600;margin:12px 0 5px}
+section{background:var(--glas2);border-radius:12px;padding:18px;margin-top:14px}
+.reihe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.reihe>.fuell{flex:1 1 180px;min-width:0}
+.setup{display:grid;gap:14px;margin-top:18px}
+.setup section{margin:0}
+ol{padding-left:22px}ol li{margin:6px 0}
+code{background:var(--glas);padding:3px 7px;border-radius:5px;overflow-wrap:anywhere;user-select:all;font-size:.92em}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--glas3)}
+.pl span{flex:1;min-width:0;overflow-wrap:anywhere}
+.namen{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
+.wahl button[aria-pressed=true]{background:var(--gold);color:var(--tinte)}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stand{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.stand div{flex:0 0 auto;background:var(--glas2);border-radius:8px;padding:7px 12px;font-size:.92rem;line-height:1.3}
+.stand .dran{background:var(--papier);color:var(--tinte)}
+.stand b{display:block}
+.jetzt{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.platte{width:92px;height:92px;border-radius:50%;background:repeating-radial-gradient(circle,#0a1712 0 2px,#17291f 3px 5px);display:grid;place-items:center;animation:dreh 4s linear infinite;animation-play-state:paused}
+.platte::after{content:"?";width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--tinte);display:grid;place-items:center;font:400 1.2rem Chonburi,serif}
+.platte.an{animation-play-state:running}
+@keyframes dreh{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.platte{animation:none}}
+.strahl{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.karte{background:var(--papier);color:var(--tinte);border-radius:6px;padding:8px 14px;display:flex;gap:14px;align-items:center;box-shadow:inset 0 0 0 3px var(--papier),inset 0 0 0 4px var(--gold)}
+.karte .jahr{font-size:1.6rem;flex:0 0 auto}
+.karte small{font-size:.9rem;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.luecke{min-height:44px;padding:6px 10px;background:none;border:2px dashed #55806c;color:var(--hell);font-size:.92rem}
+.luecke.ist{background:var(--gold);border:2px solid var(--gold);color:var(--tinte)}
+.luecke.wette{background:var(--rot);border:2px solid var(--rot);color:#fff}
+.luecke.ist:disabled,.luecke.wette:disabled{opacity:1}
+.etikett{background:var(--papier);color:var(--tinte);text-align:center;border-radius:8px;padding:24px 18px;box-shadow:inset 0 0 0 7px var(--papier),inset 0 0 0 9px var(--gold)}
+.etikett .jahr{font-size:clamp(4rem,20vw,7rem);color:var(--rot)}
+.etikett strong{display:block;font-size:1.3rem;line-height:1.25;overflow-wrap:anywhere}
+.etikett .matt{color:#5b604c}
+.fuss{position:fixed;inset:auto 0 0;background:var(--glas);border-top:1px solid var(--glas3);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:2}
+.fuss>div{max-width:1148px;margin:auto;display:flex;gap:10px}
+.fuss button{flex:1}
+.meld{position:fixed;inset:12px 16px auto;margin:0 auto;border:0;width:auto;max-width:560px;background:var(--rot);color:#fff;border-radius:8px;padding:13px 16px;z-index:9}
+.urteil{font-size:1.2rem;font-weight:700;margin:14px 0 8px}
+dialog{background:var(--glas2);color:inherit;border:1px solid var(--glas3);border-radius:12px;padding:18px;width:min(620px,calc(100vw - 24px));max-height:88dvh;margin:auto;overflow:auto}
+dialog::backdrop{background:#06100ccc}
+dialog section{padding:0;background:none}
+@media(min-width:900px){
+ .setup{grid-template-columns:1fr 1fr;align-items:start}
+ .strahl{flex-direction:row;align-items:stretch;overflow-x:auto;padding-bottom:8px}
+ .strahl .karte{flex:1 0 96px;max-width:170px;min-height:170px;flex-direction:column;justify-content:center;text-align:center;padding:12px 9px;gap:8px}
+ .strahl .luecke{flex:0 0 44px;padding:4px;min-height:170px;writing-mode:vertical-rl}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<div id="meld" class="meld" role="alert" popover="manual"></div>
+<script>
+"use strict";
+/* ---------- Speicher ---------- */
+const laden=(k,d)=>{try{return JSON.parse(localStorage.getItem("jp_"+k))??d}catch{return d}};
+const merken=(k,v)=>{try{localStorage.setItem("jp_"+k,JSON.stringify(v))}catch{}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const warte=ms=>new Promise(r=>setTimeout(r,ms));
+const mische=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,"");
+let cfg=laden("cfg",{clientId:"",namen:["Spieler 1","Spieler 2"],ziel:10,geraet:"browser",geraetName:"Dieses Gerät (im Browser)"});
+let tok=laden("tok",null), listen=laden("listen",[]), jahre=laden("jahre",{}), benutzt=laden("benutzt",[]);
+let S=laden("spiel",null), demo=!!S?.demo, spielt=false, busy=false, ladeText="", geraete=[];
+let meldTimer;
+function melde(t){const m=$("#meld");m.textContent=t;if(m.matches(":popover-open"))m.hidePopover();m.showPopover();clearTimeout(meldTimer);meldTimer=setTimeout(()=>m.hidePopover(),7000)}
+$("#meld").onclick=e=>e.target.hidePopover();
+
+/* ---------- Spotify: Anmeldung (PKCE, ohne Server) ---------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function anmelden(){
+  const id=$("#cid")?.value.trim()||cfg.clientId;
+  if(!/^[0-9a-f]{32}$/i.test(id))return melde("Die Client ID besteht aus 32 Zeichen (Ziffern und a–f). Bitte prüfen.");
+  if(!crypto.subtle||!/^https?:$/.test(location.protocol))return melde("Die Anmeldung klappt nur über eine https-Adresse, nicht über die lokal geöffnete Datei.");
+  cfg.clientId=id;merken("cfg",cfg);
+  const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));
+  merken("pkce",{v,st});
+  const c=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:id,response_type:"code",redirect_uri:REDIRECT,code_challenge_method:"S256",code_challenge:c,state:st,
+    scope:"streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative"});
+}
+async function holeToken(p){
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:cfg.clientId,...p})});
+  if(!r.ok){const e=new Error("Spotify-Anmeldung fehlgeschlagen. Bitte neu verbinden.");e.status=r.status;throw e}
+  const j=await r.json();
+  tok={a:j.access_token,r:j.refresh_token||tok?.r,bis:Date.now()+(j.expires_in-60)*1000};merken("tok",tok);
+}
+async function rueckkehr(){
+  const q=new URLSearchParams(location.search);if(!q.has("code")&&!q.has("error"))return;
+  history.replaceState(null,"",location.pathname);
+  const p=laden("pkce",null);localStorage.removeItem("jp_pkce");
+  if(q.has("error")||!p||p.st!==q.get("state"))return melde("Die Anmeldung wurde abgebrochen. Bitte noch einmal versuchen.");
+  try{await holeToken({grant_type:"authorization_code",code:q.get("code"),redirect_uri:REDIRECT,code_verifier:p.v})}catch(e){melde(e.message)}
+}
+let refresh=null;
+async function token(neu){
+  if(!tok)throw new Error("Bitte zuerst mit Spotify verbinden.");
+  if(neu||Date.now()>tok.bis){
+    refresh??=holeToken({grant_type:"refresh_token",refresh_token:tok.r}).finally(()=>refresh=null);
+    try{await refresh}catch(e){if(e.status===400||e.status===401){tok=null;merken("tok",null)}throw e}
+  }
+  return tok.a;
+}
+async function api(pfad,opt={},versuch=0){
+  const r=await fetch("https://api.spotify.com/v1"+pfad,{...opt,headers:{Authorization:"Bearer "+await token(versuch===1&&opt._401),"Content-Type":"application/json"}});
+  if(r.status===401&&versuch<1)return api(pfad,{...opt,_401:true},1);
+  if(r.status===429&&versuch<3){
+    const w=+r.headers.get("Retry-After")||2;
+    if(w<=15){await warte(w*1000);return api(pfad,{...opt,_401:false},versuch+1)}
+  }
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
+  if(!r.ok){const e=new Error(j?.error?.message||"Spotify-Fehler "+r.status);e.status=r.status;throw e}
+  return j;
+}
+
+/* ---------- Playlists ---------- */
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g,"and").replace(/[^\p{L}\p{N}]/gu,"");
+function putze(t){
+  const weg="remaster(?:ed)?|radio edit|single edit|radio version|single version|album version|original version|mono|stereo|deluxe|bonus track|\\bfeat\\b|\\bft\\b|\\bwith\\b";
+  return t.replace(new RegExp("\\s*[\\(\\[][^\\)\\]]*(?:"+weg+")[^\\)\\]]*[\\)\\]]","gi"),"").replace(new RegExp("\\s+[-–]\\s+[^-–]*(?:"+weg+").*$","i"),"").trim()||t;
+}
+async function ladePlaylist(id){
+  const kopf=await api("/playlists/"+id+"?fields=name");
+  const songs=[];
+  for(let off=0;;off+=50){
+    const s=await api(`/playlists/${id}/items?limit=50&offset=${off}`);
+    for(const i of s.items||[]){
+      const x=i.item||i.track;
+      if(!x||x.is_local||x.type!=="track"||!x.id)continue;
+      const y=parseInt(x.album?.release_date);if(!y)continue;
+      songs.push({id:x.id,uri:x.uri,t:x.name,a:x.artists.map(a=>a.name).join(", "),a0:x.artists[0].name,y});
+    }
+    if(!s.next)break;
+  }
+  return{id,name:kopf.name,songs};
+}
+async function neuePlaylists(text){
+  const ids=[...new Set([...text.matchAll(/playlist[\/:]([A-Za-z0-9]{10,})/g)].map(m=>m[1]))];
+  if(!ids.length)return melde("Kein Playlist-Link erkannt. In Spotify: Teilen → Link kopieren.");
+  const fehler=[];
+  for(const [n,id] of ids.entries()){
+    ladeText=`Playlist ${n+1} von ${ids.length} wird geladen …`;zeige();
+    try{
+      const p=await ladePlaylist(id);
+      if(!p.songs.length){fehler.push(`„${p.name}“ enthält keine lesbaren Songs.`);continue}
+      const alt=listen.findIndex(l=>l.id===id);alt<0?listen.push(p):listen[alt]=p;merken("listen",listen);
+    }catch(e){
+      fehler.push(e.status===404?"Playlist nicht gefunden. Ist sie öffentlich? Von Spotify selbst erstellte Listen gehen nicht."
+       :e.status===403?"Spotify verweigert den Zugriff. Playlist öffentlich stellen und prüfen, ob dein Konto im Entwickler-Dashboard unter „User Management“ steht.":e.message);
+    }
+  }
+  ladeText="";if(fehler.length)melde([...new Set(fehler)].join(" "));
+}
+const schluessel=s=>norm(putze(s.t))+"|"+norm(s.a0);
+function pool(){
+  const weg=new Set([...benutzt,...(S?.stapel||[]).map(schluessel)]);
+  return (demo?[{id:"demo",songs:DEMO}]:listen).map(l=>({id:l.id,songs:l.songs.filter(s=>{const k=schluessel(s);if(weg.has(k))return false;weg.add(k);return true})}));
+}
+const anzahl=()=>new Set(listen.flatMap(l=>l.songs.map(schluessel))).size;
+const DEMO=Array.from({length:120},(_,i)=>({id:"d"+i,uri:"",t:"Testsong "+(i+1),a:"Probeband "+(i%17+1),a0:"Probeband "+(i%17+1),y:1960+(i*37)%66}));
+
+/* Reihum aus den Playlists ziehen, damit jeder gleich oft vorkommt */
+function fuelle(n){
+  while(S.stapel.length<n){
+    const p=pool().filter(l=>l.songs.length);if(!p.length)break;
+    if(!S.runde.some(id=>p.some(l=>l.id===id)))S.runde=mische(p.map(l=>l.id));
+    const i=S.runde.findIndex(id=>p.some(l=>l.id===id)),id=S.runde.splice(i,1)[0];
+    const s=mische(p.find(l=>l.id===id).songs)[0];
+    S.stapel.push(s);sucheJahr(s);
+  }
+}
+function ziehe(){
+  fuelle(1);const s=S.stapel.shift();if(!s)return null;
+  benutzt.push(schluessel(s));merken("benutzt",benutzt);fuelle(4);return s;
+}
+
+/* ---------- Erscheinungsjahr prüfen (MusicBrainz, max. 1 Anfrage/s) ---------- */
+const auftraege=new Map();let schlange=[],laeuft=false;
+function sucheJahr(s,eilig){
+  const k=schluessel(s);
+  if(demo||jahre[k])return Promise.resolve();
+  if(!auftraege.has(k)){let fertig;const p=new Promise(r=>fertig=r);auftraege.set(k,{s,k,p,fertig});schlange.push(k);arbeite()}
+  else if(eilig&&schlange.includes(k)){schlange=[k,...schlange.filter(x=>x!==k)]}
+  return auftraege.get(k).p;
+}
+async function arbeite(){
+  if(laeuft)return;laeuft=true;
+  while(schlange.length){
+    const a=auftraege.get(schlange.shift()),start=Date.now();
+    try{
+      const l=x=>x.replace(/[\\"]/g," ");
+      const q=`recording:"${l(putze(a.s.t))}" AND artist:"${l(a.s.a0)}"`;
+      const r=await fetch("https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query="+encodeURIComponent(q),{signal:AbortSignal.timeout(8000)});
+      if(!r.ok)throw 0;
+      const t=norm(putze(a.s.t)),k=norm(a.s.a0);
+      const y=((await r.json()).recordings||[]).filter(x=>norm(putze(x.title))===t&&(x["artist-credit"]||[]).some(c=>norm(c.name)===k||norm(c.artist?.name||"")===k))
+        .map(x=>parseInt(x["first-release-date"])).filter(y=>y>1900);
+      jahre[a.k]={db:y.length?Math.min(...y):null};merken("jahre",jahre);
+    }catch{}
+    a.fertig();auftraege.delete(a.k);
+    await warte(Math.max(0,1100-(Date.now()-start)));
+  }
+  laeuft=false;
+}
+function jahrVon(s){const j=jahre[schluessel(s)];return j?.hand||Math.min(s.y,j?.db||9999)}
+const alsKarte=s=>({t:s.t,a:s.a,y:jahrVon(s)});
+
+/* ---------- Wiedergabe ---------- */
+let player=null,browserId=null,sdk=null,startZeit=0,versatz=0;
+function browserPlayer(){
+  sdk??=new Promise((ok,nein)=>{
+    window.onSpotifyWebPlaybackSDKReady=()=>{
+      player=new Spotify.Player({name:"Jahrgangsparty",volume:.8,getOAuthToken:cb=>token().then(cb).catch(e=>melde(e.message))});
+      player.addListener("ready",e=>{browserId=e.device_id;ok()});
+      player.addListener("not_ready",()=>{browserId=null});
+      for(const f of["initialization_error","authentication_error","account_error"])player.addListener(f,()=>nein(new Error("Dieser Browser kann Spotify nicht direkt abspielen. Wähle im Menü ein anderes Gerät.")));
+      player.activateElement?.();player.connect();
+    };
+    const s=document.createElement("script");s.src="https://sdk.scdn.co/spotify-player.js";s.onerror=()=>nein(new Error("Spotify-Player konnte nicht geladen werden."));document.head.append(s);
+    setTimeout(()=>nein(new Error("Der Browser-Player antwortet nicht. Wähle im Menü ein anderes Gerät.")),15000);
+  });
+  sdk.catch(()=>{sdk=null});
+  return sdk;
+}
+async function geraetId(){
+  if(cfg.geraet==="browser"){if(!browserId){sdk=player?null:sdk;if(player){player.disconnect();player=null;delete window.Spotify}await browserPlayer()}return browserId}
+  const d=(await api("/me/player/devices")).devices||[];
+  const g=d.find(x=>x.id===cfg.geraet)||d.find(x=>x.name===cfg.geraetName);
+  if(!g)throw new Error(`„${cfg.geraetName}“ ist nicht erreichbar. Öffne dort Spotify und spiele kurz etwas ab.`);
+  return g.id;
+}
+async function spiele(pos=0){
+  if(demo){spielt=true;return}
+  try{
+    if(cfg.geraet==="browser")player?.activateElement?.();
+    const id=await geraetId();
+    const los=()=>api("/me/player/play?device_id="+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({uris:[S.song.uri],position_ms:pos})});
+    try{await los()}catch(e){if(e.status!==404)throw e;await warte(1500);await los()}
+    spielt=true;startZeit=Date.now();versatz=pos;
+    api("/me/player/repeat?state=track&device_id="+encodeURIComponent(id),{method:"PUT"}).catch(()=>{});
+  }catch(e){spielt=false;melde("Wiedergabe: "+e.message)}
+}
+async function pause(){
+  if(!spielt)return;versatz+=Date.now()-startZeit;spielt=false;
+  if(!demo)try{await api("/me/player/pause",{method:"PUT"})}catch{}
+}
+async function geraeteLaden(){try{geraete=(await api("/me/player/devices")).devices||[]}catch(e){melde(e.message)}}
+
+/* ---------- Spielregeln ---------- */
+const MAXK=5;
+const sichern=()=>merken("spiel",S);
+const passt=(k,g,y)=>(g===0||k[g-1].y<=y)&&(g===k.length||y<=k[g].y);
+function einsortieren(k,c){let i=0;while(i<k.length&&k[i].y<=c.y)i++;k.splice(i,0,c)}
+const gewonnen=()=>S.sp.findIndex(p=>p.k.length>=S.ziel);
+async function starte(){
+  const namen=cfg.namen.map((n,i)=>n.trim()||"Spieler "+(i+1));
+  S={sp:namen.map(n=>({n,c:2,k:[]})),dran:Math.random()*namen.length|0,ziel:cfg.ziel,stapel:[],runde:[],demo,ph:"raten"};
+  if(pool().reduce((a,l)=>a+l.songs.length,0)<namen.length*3){benutzt=[];merken("benutzt",benutzt)}
+  if(pool().reduce((a,l)=>a+l.songs.length,0)<namen.length*3){S=null;return melde("Zu wenige Songs. Bitte weitere Playlists hinzufügen.")}
+  if(!demo&&cfg.geraet==="browser")browserPlayer().catch(e=>melde(e.message));
+  ladeText="Startkarten werden verteilt …";zeige();
+  const start=S.sp.map(()=>ziehe());
+  await Promise.race([Promise.all(start.map(s=>sucheJahr(s,true))),warte(4000+1300*start.length)]);
+  start.forEach((s,i)=>S.sp[i].k.push(alsKarte(s)));
+  ladeText="";try{navigator.wakeLock?.request("screen").catch(()=>{})}catch{}
+  await naechsterSong();
+}
+async function naechsterSong(){
+  const s=ziehe();
+  Object.assign(S,{song:s,g:null,w:[],wer:null,wusste:false,ph:s?"raten":"leer"});
+  sichern();if(!s){await pause();return}
+  sucheJahr(s,true);await spiele();
+}
+function ergebnis(){
+  const k=S.sp[S.dran].k;
+  if(passt(k,S.g,S.jahr))return S.dran;
+  const w=S.w.find(w=>passt(k,w.g,S.jahr));return w?w.p:-1;
+}
+
+/* ---------- Aktionen ---------- */
+const A={
+  anmelden,
+  abmelden(){tok=null;merken("tok",null)},
+  async kopiere(){try{await navigator.clipboard.writeText(REDIRECT);melde("Adresse kopiert.")}catch{melde("Bitte die Adresse markieren und von Hand kopieren.")}},
+  async plus(){const f=document.querySelector("dialog[open] #links")||$("#links");await neuePlaylists(f.value)},
+  plweg(d){const l=listen.splice(+d.i,1)[0];merken("listen",listen);if(S&&!demo){const ids=new Set(listen.flatMap(x=>x.songs.map(s=>s.id)));S.stapel=S.stapel.filter(s=>ids.has(s.id));sichern()}},
+  frisch(){benutzt=[];merken("benutzt",benutzt);melde("Alle Songs sind wieder im Spiel.")},
+  anz(d){const n=Math.max(2,Math.min(8,cfg.namen.length+ +d.i));while(cfg.namen.length<n)cfg.namen.push("Spieler "+(cfg.namen.length+1));cfg.namen.length=n;merken("cfg",cfg)},
+  ziel(d){cfg.ziel=+d.i;merken("cfg",cfg)},
+  geraete:geraeteLaden,
+  async start(){demo=false;await starte()},
+  async demo(){demo=true;await starte()},
+  luecke(d){const g=+d.i;if(S.ph==="raten")S.g=g;else if(S.wer!=null){S.w.push({p:S.wer,g});S.wer=null}sichern()},
+  async pp(){spielt?await pause():await spiele(versatz)},
+  async vorn(){await spiele(0)},
+  async vor(){await spiele((spielt?versatz+Date.now()-startZeit:versatz)+30000)},
+  async skip(){S.sp[S.dran].c--;await naechsterSong()},
+  async tausch(){$("#dlg").close();await naechsterSong()},
+  async kaufen(){
+    const s=ziehe();if(!s)return melde("Keine Songs mehr übrig.");
+    const p=S.sp[S.dran];p.c-=3;await Promise.race([sucheJahr(s,true),warte(5000)]);
+    const c=alsKarte(s);einsortieren(p.k,c);S.g=null;melde(`Gekauft: ${c.t} – ${c.a} (${c.y})`);
+    if(gewonnen()>=0){S.ph="ende";await pause()}sichern();
+  },
+  fest(){S.ph="zweifel";sichern()},
+  zurueck(){S.ph="raten";S.w=[];S.wer=null;sichern()},
+  wer(d){S.wer=S.wer===+d.i?null:+d.i},
+  wweg(d){S.w=S.w.filter(w=>w.p!==+d.i);sichern()},
+  async auf(){await Promise.race([sucheJahr(S.song,true),warte(5000)]);S.jahr=jahrVon(S.song);S.ph="auf";S.wer=null;sichern()},
+  wusste(){S.wusste=!S.wusste;sichern()},
+  jahr(d){const y=S.jahr+ +d.i;S.jahr=y;const k=schluessel(S.song);jahre[k]={...jahre[k],hand:y};merken("jahre",jahre);sichern()},
+  async weiter(){
+    const e=ergebnis();for(const w of S.w)S.sp[w.p].c--;
+    if(e>=0)einsortieren(S.sp[e].k,{t:S.song.t,a:S.song.a,y:S.jahr});
+    const p=S.sp[S.dran];if(S.wusste)p.c=Math.min(MAXK,p.c+1);
+    if(gewonnen()>=0){S.ph="ende";sichern();await pause();return}
+    S.dran=(S.dran+1)%S.sp.length;await naechsterSong();
+  },
+  async nochmal(){demo=S.demo;await starte()},
+  menue(){dialog("menue")},
+  regeln(){dialog("regeln")},
+  zu(){$("#dlg").close()},
+  async ende(){if(!confirm("Spiel wirklich beenden?"))return;await A.heim()},
+  async heim(){$("#dlg").close();await pause();S=null;demo=false;merken("spiel",null)}
+};
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-a]");if(!b||busy||b.disabled)return;
+  if(b.dataset.a==="plus"&&!((document.querySelector("dialog[open] #links")||$("#links")).value.trim()))return melde("Bitte erst einen Playlist-Link einfügen.");
+  busy=true;document.body.setAttribute("aria-busy","true");
+  // Browser verlangen, dass Ton direkt durch einen Tipp freigegeben wird
+  if(!demo&&cfg.geraet==="browser")player?.activateElement?.();
+  try{await A[b.dataset.a](b.dataset)}catch(e){console.error(e);ladeText="";melde(e.message||"Da ging etwas schief.")}
+  busy=false;document.body.removeAttribute("aria-busy");zeige();
+});
+document.addEventListener("input",e=>{const i=e.target.dataset.name;if(i!=null){cfg.namen[+i]=e.target.value;merken("cfg",cfg)}});
+document.addEventListener("change",async e=>{
+  if(e.target.dataset.geraet!=null){const o=e.target.selectedOptions[0];await pause();cfg.geraet=o.value;cfg.geraetName=o.textContent;merken("cfg",cfg);zeige()}
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S)try{navigator.wakeLock?.request("screen").catch(()=>{})}catch{}});
+
+/* ---------- Ansichten ---------- */
+const knopf=(a,t,k="",i="",aus=false)=>`<button data-a="${a}" class="${k}" data-i="${i}" ${aus?"disabled":""}>${t}</button>`;
+const korken=n=>n+(n===1?" Korken":" Korken");
+function vPlaylists(){return`<section><h2>Playlists</h2>
+ ${listen.map((l,i)=>`<div class="pl"><span>${esc(l.name)}<br><span class="matt">${l.songs.length} Songs</span></span>${knopf("plweg","Entfernen","klein leer",i)}</div>`).join("")||'<p class="matt">Noch keine Playlist dabei.</p>'}
+ <label for="links">Playlist-Links einfügen (gern mehrere auf einmal)</label><textarea id="links" placeholder="https://open.spotify.com/playlist/…"></textarea>
+ <div class="reihe" style="margin-top:10px">${knopf("plus","Hinzufügen","haupt")}${benutzt.length?knopf("frisch","Gespielte Songs zurücksetzen","leer"):""}</div>
+ ${listen.length?`<p class="matt" style="margin-top:10px">${anzahl()} verschiedene Songs</p>`:""}</section>`}
+function vGeraet(){
+  const o=[{id:"browser",name:"Dieses Gerät (im Browser)"},...geraete.filter(g=>g.id&&g.id!==browserId)];
+  if(!o.some(g=>g.id===cfg.geraet))o.push({id:cfg.geraet,name:cfg.geraetName});
+  return`<section><h2>Musik läuft auf</h2><select data-geraet aria-label="Abspielgerät">${o.map(g=>`<option value="${esc(g.id)}" ${g.id===cfg.geraet?"selected":""}>${esc(g.name)}</option>`).join("")}</select>
+ <div class="reihe" style="margin-top:10px">${knopf("geraete","Geräte suchen","klein")}</div>
+ <p class="matt" style="margin-top:8px">Fehlt ein Gerät? Dort Spotify öffnen, kurz etwas abspielen und neu suchen. Der Songtitel ist dort sichtbar, also Display wegdrehen.</p></section>`}
+function vStart(){
+  const verbinden=tok?`<section><h2>Spotify ist verbunden</h2>${knopf("abmelden","Trennen","klein leer")}</section>`:`<section><h2>Mit Spotify verbinden</h2>
+  <ol><li><a style="color:var(--gold)" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify-Dashboard</a> öffnen und „Create app“ wählen.</li><li>Als Redirect URI genau diese Adresse eintragen:<br><code>${esc(REDIRECT)}</code></li><li>„Web API“ und „Web Playback SDK“ ankreuzen und speichern.</li><li>Client ID hier einfügen.</li></ol>
+  ${knopf("kopiere","Adresse kopieren","klein")}
+  <label for="cid">Client ID</label><input id="cid" value="${esc(cfg.clientId)}" autocomplete="off" spellcheck="false">
+  <div style="margin-top:10px">${knopf("anmelden","Verbinden","haupt")}</div></section>`;
+  return`<div class="kopf"><h1>Jahrgangsparty</h1>${knopf("regeln","Regeln","klein leer")}</div><p style="margin-top:8px">Hört den Song, schätzt den Jahrgang, füllt euer Regal.</p>
+  <div class="setup"><div style="display:grid;gap:14px">${verbinden}${tok?vPlaylists()+vGeraet():""}</div>
+  <section><h2>Wer spielt mit?</h2><div class="reihe">${knopf("anz","−","","-1",cfg.namen.length<=2)}<b>${cfg.namen.length} Spieler oder Teams</b>${knopf("anz","+","","1",cfg.namen.length>=8)}</div>
+  <div class="namen">${cfg.namen.map((n,i)=>`<input data-name="${i}" value="${esc(n)}" maxlength="20" aria-label="Name ${i+1}">`).join("")}</div>
+  <label>Karten zum Sieg</label><div class="reihe wahl">${[5,7,10].map(z=>`<button data-a="ziel" data-i="${z}" aria-pressed="${cfg.ziel===z}">${z}</button>`).join("")}</div>
+  <p class="matt" style="margin-top:8px">Bei vielen Spielern gehen 5 oder 7 deutlich schneller.</p></section></div>
+  <div class="fuss"><div>${knopf("demo","Ohne Musik testen","leer")}${knopf("start","Spiel starten","haupt","",!tok||!listen.length)}</div></div>`}
+function vStrahl(){
+  const p=S.sp[S.dran],h=[];
+  const text=g=>{const k=p.k;return g===0?"vor "+k[0].y:g===k.length?"nach "+k[g-1].y:k[g-1].y+" bis "+k[g].y};
+  for(let g=0;g<=p.k.length;g++){
+    const w=S.w.find(w=>w.g===g),ist=S.g===g;
+    const aus=S.ph==="zweifel"&&(S.wer==null||ist||!!w);
+    h.push(`<button data-a="luecke" data-i="${g}" class="luecke ${ist?"ist":w?"wette":""}" ${aus?"disabled":""} ${S.ph==="raten"?`aria-pressed="${ist}"`:""}>${w?esc(S.sp[w.p].n)+": ":""}${text(g)}</button>`);
+    if(g<p.k.length)h.push(`<div class="karte"><span class="jahr">${p.k[g].y}</span><small><b>${esc(p.k[g].t)}</b><br>${esc(p.k[g].a)}</small></div>`);
+  }
+  return`<div class="strahl">${h.join("")}</div>`}
+function vStand(){return`<div class="stand">${S.sp.map((p,i)=>`<div class="${i===S.dran&&S.ph!=="ende"?"dran":""}"><b>${esc(p.n)}</b>${p.k.length}/${S.ziel} Karten, ${korken(p.c)}</div>`).join("")}</div>`}
+function vSpiel(){
+  const p=S.sp[S.dran],kopf=`<div class="kopf"><b style="color:var(--gold)">Jahrgangsparty${demo?" (Test ohne Musik)":""}</b>${knopf("menue","Menü","klein leer")}</div>${vStand()}`;
+  if(S.ph==="ende"||S.ph==="leer"){
+    const r=[...S.sp].sort((a,b)=>b.k.length-a.k.length||b.c-a.c);
+    return kopf+`<section class="etikett"><p style="margin:auto">${S.ph==="leer"?"Alle Songs sind gespielt. Vorn liegt":"Der beste Jahrgang gehört"}</p><h1 style="color:var(--rot);overflow-wrap:anywhere">${esc(r[0].n)}</h1></section>
+    <section>${r.map((x,i)=>`<div class="pl"><span>${i+1}. ${esc(x.n)}</span><b>${x.k.length} Karten</b></div>`).join("")}</section>
+    <div class="fuss"><div>${knopf("heim","Zum Start","leer")}${knopf("nochmal","Neue Runde","haupt")}</div></div>`}
+  if(S.ph==="auf"){
+    const e=ergebnis(),j=jahre[schluessel(S.song)],db=j?.db;
+    return kopf+`<div class="etikett"><div class="jahr">${S.jahr}</div><strong>${esc(S.song.t)}</strong>${esc(S.song.a)}
+    ${db&&db!==S.song.y?`<p class="matt" style="margin:10px auto 0">Spotify nennt ${S.song.y}, MusicBrainz ${db}</p>`:""}</div>
+    <p class="urteil">${e===S.dran?`Richtig! Die Karte geht an ${esc(p.n)}.`:e>=0?`Gut gezweifelt! Die Karte geht an ${esc(S.sp[e].n)}.`:"Daneben. Die Karte ist weg."}</p>
+    <div class="reihe wahl"><button data-a="wusste" aria-pressed="${S.wusste}">${S.wusste?"✓ ":""}${esc(p.n)} wusste Titel und Interpret (+1 Korken)</button></div>
+    <div class="reihe" style="margin-top:12px"><span class="matt">Jahr falsch?</span>${knopf("jahr","−1","klein leer","-1")}${knopf("jahr","+1","klein leer","1")}${knopf("jahr","−10","klein leer","-10")}${knopf("jahr","+10","klein leer","10")}</div>
+    <div class="fuss"><div>${knopf("pp",spielt?"Pause":"Abspielen","leer")}${knopf("weiter","Weiter","haupt")}</div></div>`}
+  const zw=S.ph==="zweifel";
+  const steuerung=`<div class="reihe" style="margin-top:8px">${knopf("pp",spielt?"Pause":"Abspielen","klein")}${knopf("vorn","Von vorn","klein")}${knopf("vor","+30 s","klein")}</div>`;
+  const zweifler=S.sp.map((x,i)=>{if(i===S.dran)return"";const w=S.w.find(w=>w.p===i);
+    return w?knopf("wweg",esc(x.n)+" zurückziehen","klein leer",i):`<button data-a="wer" data-i="${i}" class="klein" aria-pressed="${S.wer===i}" ${x.c<1||S.g==null||S.w.length>=p.k.length?"disabled":""}>${esc(x.n)}</button>`}).join("");
+  return kopf+`<section class="jetzt" style="margin-top:4px"><div class="platte ${spielt?"an":""}"></div><div><h2 style="overflow-wrap:anywhere;margin:0">${zw?"Zweifelt jemand?":esc(p.n)+" ist dran"}</h2>${steuerung}</div></section>
+  ${zw?`<p style="margin:14px 0 8px">${S.wer!=null?`<b>${esc(S.sp[S.wer].n)}</b>, tippe deine Lücke an. Einsatz: 1 Korken.`:`Wer glaubt, dass ${esc(p.n)} falsch liegt, tippt auf seinen Namen. Sagt jetzt auch Titel und Interpret an.`}</p><div class="reihe wahl">${zweifler}</div>`
+   :`<p style="margin:14px 0 0">Wo gehört der Song hin? Tippe eine Lücke an.</p>`}
+  ${vStrahl()}
+  ${zw?"":`<div class="reihe" style="margin-top:14px">${knopf("skip","Song überspringen (1 Korken)","klein leer","",p.c<1)}${knopf("kaufen","Karte kaufen (3 Korken)","klein leer","",p.c<3)}</div>`}
+  <div class="fuss"><div>${zw?knopf("zurueck","Zurück","leer")+knopf("auf","Aufdecken","haupt"):knopf("fest","Festlegen","haupt","",S.g==null)}</div></div>`}
+let dlgArt="";
+function vRegeln(){return`<ol><li>Jeder startet mit 1 Karte und 2 Korken.</li><li>Ein Song läuft. Wer dran ist, wählt die passende Lücke im eigenen Zeitstrahl. Gleiches Jahr zählt auf beiden Seiten.</li><li>Vor dem Aufdecken Titel und Interpret ansagen: Stimmt beides, gibt es 1 Korken (höchstens ${MAXK}).</li><li>Zweifeln: Andere setzen 1 Korken auf eine andere Lücke. Lag der Spieler falsch und ihr richtig, gehört die Karte euch. Der Einsatz ist immer weg.</li><li>Überspringen kostet 1 Korken, eine Karte kaufen 3.</li><li>Wer zuerst das Kartenziel erreicht, gewinnt.</li></ol>`}
+function fuelleDialog(){
+  const alt=$("#dlg #links")?.value||"";
+  $("#dlg").innerHTML=`<div class="kopf"><h2>${dlgArt==="regeln"?"Regeln":"Menü"}</h2>${knopf("zu","Schließen","klein leer")}</div>`+(dlgArt==="regeln"?vRegeln():
+   `${demo?"":vPlaylists()+vGeraet()}<section><h2>Spiel</h2><div class="reihe">${S&&S.ph==="raten"?knopf("tausch","Song kostenlos tauschen","klein"):""}${knopf("regeln","Regeln","klein")}${S?knopf("ende","Spiel beenden","klein leer"):""}</div>${ladeText?`<p>${esc(ladeText)}</p>`:""}</section>`);
+  if(ladeText&&$("#dlg #links"))$("#dlg #links").value=alt;
+}
+function dialog(a){dlgArt=a;fuelleDialog();if(!$("#dlg").open)$("#dlg").showModal()}
+let letzte="";
+function zeige(){
+  const links=$("#app #links")?.value||"",cid=$("#cid")?.value;
+  const ort=S?S.ph+S.dran:"start";
+  $("#app").innerHTML=ladeText&&!$("#dlg").open?`<section style="margin-top:30vh;text-align:center"><h2>${esc(ladeText)}</h2></section>`:S?vSpiel():vStart();
+  if(cid&&$("#cid"))$("#cid").value=cid;
+  if(busy&&links&&$("#app #links"))$("#app #links").value=links;
+  if($("#dlg").open)fuelleDialog();
+  const d=$(".stand .dran");if(d)d.parentNode.scrollLeft=d.offsetLeft-d.parentNode.offsetLeft-20;
+  if(ort!==letzte){letzte=ort;scrollTo(0,0)}
+}
+(async()=>{await rueckkehr();if(S){spielt=false;if(!S.song)S=null;else S.stapel.forEach(s=>sucheJahr(s))}zeige()})();
+</script>
+</body>
+</html>
