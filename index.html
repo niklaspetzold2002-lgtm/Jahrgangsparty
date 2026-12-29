@@ -384,6 +384,7 @@ const A={
     }
     ladeText="";dialog("druck");
   },
+  qr(d){cfg.qr=d.i;merken("cfg",cfg)},
   drucken(){
     druckSeiten();const alt=document.title;document.title="Jahrgangsparty Karten";
     document.fonts.ready.then(()=>{print();document.title=alt});
@@ -425,7 +426,7 @@ function druckSeiten(){
   const songs=mische(alleSongs()),h=[];
   for(let i=0;i<songs.length;i+=20){
     const b=songs.slice(i,i+20);while(b.length<20)b.push(null);
-    h.push(`<div class="blatt vorn">${b.map(s=>{if(!s)return"<div></div>";const q=qrcode(0,"M");q.addData(REDIRECT+"#k="+s.id);q.make();
+    h.push(`<div class="blatt vorn">${b.map(s=>{if(!s)return"<div></div>";const q=qrcode(0,"M");q.addData(cfg.qr==="app"?REDIRECT+"#k="+s.id:"https://open.spotify.com/track/"+s.id);q.make();
       return`<div class="dk">${q.createSvgTag({cellSize:2,margin:8,scalable:true})}<small>Jahrgangsparty</small></div>`}).join("")}</div>`);
     // Rückseite je Zeile gespiegelt: passt beim Wenden über die lange Kante
     const z=[];for(let r=0;r<5;r++)z.push(...b.slice(r*4,r*4+4).reverse());
@@ -448,7 +449,7 @@ async function kamera(){
     if(v.videoWidth){
       const f=Math.min(1,800/v.videoWidth);c.width=v.videoWidth*f;c.height=v.videoHeight*f;x.drawImage(v,0,0,c.width,c.height);
       const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:"dontInvert"});
-      const id=q?.data.match(/#k=([A-Za-z0-9]+)$/)?.[1];
+      const id=q?.data.match(/(?:#k=|open\.spotify\.com\/(?:intl-\w+\/)?track\/|^spotify:track:)([A-Za-z0-9]+)/)?.[1];
       if(id){kameraAus();K={uri:"spotify:track:"+id};zeige();navigator.vibrate?.(60);await spiele(0);return zeige()}
       if(q?.data&&Date.now()-hinweis>8000){hinweis=Date.now();melde("Das ist keine Karte aus diesem Spiel.")}
     }
@@ -463,9 +464,11 @@ function vKarten(){
   ${K.scan?"":vGeraet()}
   <div class="fuss"><div>${K.scan?knopf("stopp","Abbrechen","leer"):knopf("scan",K.uri?"Nächste Karte scannen":"Karte scannen","haupt")}</div></div>`}
 function vDruck(){
-  const n=alleSongs().length,ok=location.protocol==="https:";
+  const n=alleSongs().length,app=cfg.qr==="app",ok=!app||location.protocol==="https:";
   const abw=s=>{const d=jahre[schluessel(s)]?.db;return d?Math.abs(d-s.y):-1};
   return`<p>${n} Karten auf ${Math.ceil(n/20)} Blatt A4, je 4,8 × 4,8 cm.</p>
+  <label>QR-Code öffnet</label><div class="reihe wahl"><button data-a="qr" data-i="spotify" aria-pressed="${!app}">Spotify direkt</button><button data-a="qr" data-i="app" aria-pressed="${app}">Jahrgangsparty</button></div>
+  <p class="matt" style="margin:8px 0 12px">${app?"Titel bleibt verdeckt. Das Handy muss in dieser App mit Spotify verbunden sein.":"Geht mit jeder Handykamera, aber Spotify zeigt Titel und Cover an. Verdeckt geht es weiterhin über „Mit Karten spielen“ in dieser App."}</p>
   ${ok?"":'<p style="color:var(--gold)">Achtung: Bitte aus der veröffentlichten Webseite drucken, sonst passen die QR-Codes nicht.</p>'}
   <ol><li>„Karten öffnen“ und als Drucker <b>Als PDF speichern</b> wählen.</li><li>Beidseitig drucken, <b>über die lange Kante spiegeln</b>, Größe 100 %.</li><li>Dickes Papier nehmen, 160 bis 200 g/m².</li></ol>
   ${knopf("drucken","Karten öffnen","haupt")}
